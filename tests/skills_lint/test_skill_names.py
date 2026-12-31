@@ -1,12 +1,15 @@
 """Published skill names must keep installing after renames and removals."""
 
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from scripts import check_skill_names
+from scripts.lint_skills import parse_frontmatter
 
 
 BASE = "a" * 40
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class SkillNameTests(unittest.TestCase):
@@ -36,6 +39,15 @@ class SkillNameTests(unittest.TestCase):
             ),
             {"active", "retired"},
         )
+
+    def test_config_redirect_stubs_have_required_frontmatter(self) -> None:
+        stubs = sorted((ROOT / "config" / "skills").glob("*/SKILL.md"))
+        self.assertTrue(stubs)
+        for stub in stubs:
+            with self.subTest(stub=stub.relative_to(ROOT).as_posix()):
+                fields = parse_frontmatter(stub.read_text(encoding="utf-8"))
+                self.assertEqual(fields.get("name"), stub.parent.name)
+                self.assertTrue(fields.get("description"))
 
 
 if __name__ == "__main__":
